@@ -400,17 +400,26 @@ Please report any issues to:
 
     def post_context_change(self, old_context, new_context):
         """
-        Runs after a context change. Updates the menu and shelf to reflect
-        the new context.
+        Runs after a context change. Updates the menu, shelf, and OTLs to
+        reflect the new context.
 
         :param old_context: The context being changed away from.
         :param new_context: The new context being changed to.
         """
         self.logger.debug("Post context change: %s -> %s" % (old_context, new_context))
 
+        tk_houdini = self.import_module("tk_houdini")
+        bootstrap = tk_houdini.bootstrap
+
+        # Reload OTLs for the new context's apps so that Digital Assets
+        # (e.g. Shotgrid Alembic, Shotgrid Mantra) remain available in
+        # the TAB menu after a context switch.
+        if bootstrap.g_temp_env in os.environ:
+            oplibrary_path = os.environ[bootstrap.g_temp_env].replace("\\", "/")
+            self._load_app_otls(oplibrary_path)
+
         # Update the menu and shelf to reflect the new context
         if self.has_ui:
-            tk_houdini = self.import_module("tk_houdini")
 
             # Get new commands for the updated context
             commands = tk_houdini.get_registered_commands(self)
